@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PGB Performance Monitoring</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .nav-active { background-color: #2563eb; color: white; border-radius: 0.75rem; }
+        .status-pill { font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 0.2rem 0.6rem; border-radius: 9999px; }
+        .animate-spin-slow { animation: spin 3s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+    <div class="min-h-screen flex">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-slate-900 text-white flex flex-col fixed h-full">
+            <div class="p-6">
+                <h1 class="text-xl font-bold text-blue-400">PGB Monitoring</h1>
+                <p class="text-slate-500 text-[10px] font-bold tracking-widest uppercase mt-1">Dual KPI System v3.5</p>
+            </div>
+            
+            <nav class="flex-1 px-4 space-y-1 mt-4">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-active w-full flex items-center space-x-3 px-4 py-3 text-sm">
+                    <i data-lucide="award" class="w-4 h-4"></i>
+                    <span>Accreditation KPI</span>
+                </button>
+                <button onclick="switchTab('system')" id="nav-system" class="w-full flex items-center space-x-3 px-4 py-3 text-sm text-slate-400 hover:bg-slate-800 transition">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>System Enrollment</span>
+                </button>
+                <button onclick="switchTab('master')" id="nav-master" class="w-full flex items-center space-x-3 px-4 py-3 text-sm text-slate-400 hover:bg-slate-800 transition">
+                    <i data-lucide="database" class="w-4 h-4"></i>
+                    <span>Master List</span>
+                </button>
+            </nav>
+
+            <div class="p-4 m-4 bg-slate-800/50 rounded-xl border border-slate-700">
+                <button onclick="refreshData()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg flex items-center justify-center space-x-2 text-sm transition font-medium">
+                    <i data-lucide="refresh-cw" class="w-4 h-4" id="sync-icon"></i>
+                    <span>Sync Live Data</span>
+                </button>
+                <div id="sync-status" class="text-[10px] text-slate-500 mt-3 text-center">Ready</div>
+            </div>
+        </aside>
+
+        <!-- Main -->
+        <main class="flex-1 ml-64 p-8">
+            <header class="flex justify-between items-center mb-8">
+                <div>
+                    <h2 id="page-title" class="text-2xl font-bold text-slate-800">Performance Dashboard</h2>
+                    <p id="page-subtitle" class="text-slate-500 text-sm">Real-time KPI Monitoring</p>
+                </div>
+                <div class="relative">
+                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"></i>
+                    <input type="text" id="searchInput" oninput="renderContent()" placeholder="Search vendor or staff..." 
+                        class="pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl w-80 text-sm focus:ring-2 focus:ring-blue-500 shadow-sm">
+                </div>
+            </header>
+
+            <!-- Section 1: Accreditation KPI -->
+            <section id="section-dashboard" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                        <p class="text-slate-400 text-[10px] font-bold uppercase mb-1">Total Accredited</p>
+                        <h4 id="stat-acc-count" class="text-3xl font-black text-slate-800">0</h4>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                        <p class="text-slate-400 text-[10px] font-bold uppercase mb-1">Avg Accreditation Days</p>
+                        <h4 id="stat-acc-avg" class="text-3xl font-black text-blue-600">0.0</h4>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                        <p class="text-slate-400 text-[10px] font-bold uppercase mb-1">Pending Approval</p>
+                        <h4 id="stat-acc-pending" class="text-3xl font-black text-orange-500">0</h4>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 border-b border-slate-100">
+                            <tr>
+                                <th class="px-6 py-4 text-[10px] font-bold uppercase text-slate-500">Vendor Name</th>
+                                <th class="px-6 py-4 text-[10px] font-bold uppercase text-slate-500">Received</th>
+                                <th class="px-6 py-4 text-[10px] font-bold uppercase text-slate-500">Accredited</th>
+                                <th class="px-6 py-4 text-[10px] font-bold uppercase text-slate-500 text-right">Lead Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="acc-table-body" class="divide-y divide-slate-100 text-sm">
+                            <tr><td colspan="4" class="px-6 py-12 text-center text-slate-400">Loading records...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Section 2: System Enrollment KPI -->
+            <section id="section-system" class="hidden space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                        <p class="text-slate-400 text-[10px] font-bold uppercase mb-1">System Encoded</p>
+                        <h4 id="stat-sys-count" class="text-3xl font-black text-slate-800">0</h4>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                        <p class="text-slate-400 text-[10px] font-bold uppercase mb-1">Avg Encoding Days</p>
+                        <h4 id="stat-sys-avg" class="text-3xl font-black text-purple-600">0.0</h4>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                        <p class="text-slate-400 text-[10px] font-bold uppercase mb-1">Current Queue</p>
+                        <h4 id="stat-sys-queue" class="text-3xl font-black text-blue-500">0</h4>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-4 bg-slate-900 text-white text-[11px] font-bold uppercase tracking-widest">In-Charge Performance (Accredited to Encoded)</div>
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 border-b border-slate-100">
+                            <tr>
+                                <th class="px-6 py-4 text-[10px] font-bold uppercase text-slate-500">In-Charge</th>
+                                <th class="px-6 py-4 text-[10px] font-bold uppercase text-slate-500">Vendor</th>
+                                <th class="px-6 py-4 text-[10px] font-bold uppercase text-slate-500 text-center">Accredited</th>
+                                <th class="px-6 py-4 text-[10px] font-bold uppercase text-slate-500 text-center">Encoded</th>
+                                <th class="px-6 py-4 text-[10px] font-bold uppercase text-slate-500 text-right">Processing Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sys-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Section 3: Master List -->
+            <section id="section-master" class="hidden">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 border-b border-slate-100">
+                            <tr>
+                                <th class="px-6 py-4 text-[10px] font-bold uppercase">Vendor</th>
+                                <th class="px-6 py-4 text-[10px] font-bold uppercase">Status</th>
+                                <th class="px-6 py-4 text-[10px] font-bold uppercase">In-Charge</th>
+                                <th class="px-6 py-4 text-[10px] font-bold uppercase text-right">Encoded?</th>
+                            </tr>
+                        </thead>
+                        <tbody id="master-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const SHEET_URL = "https://script.google.com/macros/s/AKfycbzU3Nm3QLST248wxoKeF01MoltaX252KdjR2KvcSa5Sakg4FIJFGyB9BM13pjUXdwMw/exec";
+
+        let vendors = [];
+        let currentTab = 'dashboard';
+
+        // Essential Helper: Parses Google Sheet date strings safely
+        function safeDate(dateVal) {
+            if (!dateVal) return null;
+            // Handle if date is already a Date object (some Sheet APIs return ISO strings)
+            const d = new Date(dateVal);
+            return isNaN(d.getTime()) ? null : d;
+        }
+
+        async function refreshData() {
+            const icon = document.getElementById('sync-icon');
+            const status = document.getElementById('sync-status');
+
+            try {
+                icon.classList.add('animate-spin');
+                status.innerText = "Connecting to Sheet...";
+
+                // Note: fetch to Google Script requires no additional headers usually
+                const res = await fetch(SHEET_URL);
+                if (!res.ok) throw new Error("Network response was not ok");
+                
+                const json = await res.json();
+                
+                // Expecting { records: [...] } from the Google Script
+                if (json && json.records) {
+                    vendors = parseJSON(json.records);
+                    renderContent();
+                    status.innerText = "Last sync: " + new Date().toLocaleTimeString();
+                } else {
+                    throw new Error("Invalid data format from Sheet");
+                }
+            } catch (err) {
+                console.error("Fetch error:", err);
+                status.innerText = "Sync failed. Check App Script.";
+            } finally {
+                icon.classList.remove('animate-spin');
+            }
+        }
+
+        function parseJSON(rows) {
+            return rows.map(r => {
+                const dRec = safeDate(r["DATE"]);
+                const dAcc = safeDate(r["DATE ACCREDITED"]);
+                const dEnc = safeDate(r["DATE ENCODED"]);
+
+                return {
+                    name: r["VENDOR NAME"] || "Unknown Vendor",
+                    dateReceived: r["DATE"] || "-",
+                    dateAccredited: r["DATE ACCREDITED"] || "-",
+                    dateEncoded: r["DATE ENCODED"] || "-",
+                    inCharge: r["IN-CHARGE"] || "Unassigned",
+                    status: r["STATUS"] || "Pending",
+                    isEncoded: (r["ENCODED?"] || "").toString().toLowerCase().includes("encoded"),
+                    accLead: dRec && dAcc ? Math.floor((dAcc - dRec) / 86400000) : null,
+                    sysLead: dAcc && dEnc ? Math.floor((dEnc - dAcc) / 86400000) : null
+                };
+            }).filter(v => v.name && v.name !== "Unknown Vendor");
+        }
+
+        function switchTab(t) {
+            currentTab = t;
+            document.querySelectorAll('nav button').forEach(b => {
+                b.classList.remove('nav-active', 'text-white');
+                b.classList.add('text-slate-400');
+            });
+            const activeBtn = document.getElementById(`nav-${t}`);
+            activeBtn.classList.add('nav-active', 'text-white');
+            activeBtn.classList.remove('text-slate-400');
+            
+            document.getElementById('section-dashboard').classList.toggle('hidden', t !== 'dashboard');
+            document.getElementById('section-system').classList.toggle('hidden', t !== 'system');
+            document.getElementById('section-master').classList.toggle('hidden', t !== 'master');
+
+            const titles = { dashboard: 'Accreditation KPI', system: 'System Enrollment KPI', master: 'Master Monitoring' };
+            const subs = { dashboard: 'Time from Application to Panel Accreditation', system: 'Time from Accreditation to System Encoding', master: 'Full Record Management' };
+            
+            document.getElementById('page-title').innerText = titles[t];
+            document.getElementById('page-subtitle').innerText = subs[t];
+            
+            renderContent();
+        }
+
+        function renderContent() {
+            const searchVal = document.getElementById('searchInput').value.toLowerCase();
+            const filteredData = vendors.filter(v => 
+                (v.name || "").toLowerCase().includes(searchVal) || 
+                (v.inCharge || "").toLowerCase().includes(searchVal)
+            );
+
+            // 1. Dashboard Tab
+            const accList = filteredData.filter(v => v.accLead !== null);
+            const avgAcc = accList.length ? (accList.reduce((a,b) => a + b.accLead, 0) / accList.length).toFixed(1) : "0.0";
+            
+            document.getElementById('stat-acc-count').innerText = accList.length;
+            document.getElementById('stat-acc-avg').innerText = avgAcc;
+            document.getElementById('stat-acc-pending').innerText = filteredData.filter(v => v.status === "Pending").length;
+            
+            document.getElementById('acc-table-body').innerHTML = accList.length > 0 ? accList.map(v => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-6 py-4 font-bold text-slate-700">${v.name}</td>
+                    <td class="px-6 py-4 text-slate-400 font-mono text-[11px]">${v.dateReceived}</td>
+                    <td class="px-6 py-4 text-blue-600 font-bold font-mono text-[11px]">${v.dateAccredited}</td>
+                    <td class="px-6 py-4 text-right font-black text-slate-900">${v.accLead} Days</td>
+                </tr>
+            `).join('') : `<tr><td colspan="4" class="px-6 py-8 text-center text-slate-400">No accredited records found</td></tr>`;
+
+            // 2. System Tab
+            const sysList = filteredData.filter(v => v.sysLead !== null);
+            const avgSys = sysList.length ? (sysList.reduce((a,b) => a + b.sysLead, 0) / sysList.length).toFixed(1) : "0.0";
+            const queueCount = filteredData.filter(v => v.dateAccredited !== "-" && !v.isEncoded).length;
+
+            document.getElementById('stat-sys-count').innerText = sysList.length;
+            document.getElementById('stat-sys-avg').innerText = avgSys;
+            document.getElementById('stat-sys-queue').innerText = queueCount;
+
+            document.getElementById('sys-table-body').innerHTML = sysList.length > 0 ? sysList.map(v => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-6 py-4 font-medium text-slate-500">${v.inCharge}</td>
+                    <td class="px-6 py-4 font-bold text-slate-700">${v.name}</td>
+                    <td class="px-6 py-4 text-center text-slate-400 font-mono text-[11px]">${v.dateAccredited}</td>
+                    <td class="px-6 py-4 text-center text-purple-600 font-bold font-mono text-[11px]">${v.dateEncoded}</td>
+                    <td class="px-6 py-4 text-right font-black text-slate-900">${v.sysLead} Days</td>
+                </tr>
+            `).join('') : `<tr><td colspan="5" class="px-6 py-8 text-center text-slate-400">No encoding records found</td></tr>`;
+
+            // 3. Master Tab
+            document.getElementById('master-table-body').innerHTML = filteredData.length > 0 ? filteredData.map(v => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-6 py-4 font-bold text-slate-800">${v.name}</td>
+                    <td class="px-6 py-4"><span class="status-pill bg-slate-100 text-slate-600">${v.status}</span></td>
+                    <td class="px-6 py-4 text-slate-500">${v.inCharge}</td>
+                    <td class="px-6 py-4 text-right">
+                        <span class="status-pill ${v.isEncoded ? 'bg-green-100 text-green-700':'bg-red-100 text-red-700'}">${v.isEncoded ? 'ENCODED' : 'PENDING'}</span>
+                    </td>
+                </tr>
+            `).join('') : `<tr><td colspan="4" class="px-6 py-8 text-center text-slate-400">No data matches your search</td></tr>`;
+
+            lucide.createIcons();
+        }
+
+        window.onload = refreshData;
+    </script>
+</body>
+</html>
